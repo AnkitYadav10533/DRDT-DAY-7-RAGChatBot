@@ -86,15 +86,55 @@ st.markdown("""
         margin-bottom: 0 !important;
     }
 
-    /* Sidebar Logo */
+    /* Sidebar Logo & Title styling */
     .sidebar-logo-container {
         text-align: center;
-        margin-bottom: 20px;
+        margin-top: 10px;
+        margin-bottom: 25px;
         padding-bottom: 15px;
         border-bottom: 1px solid var(--border-color);
     }
-    .sidebar-emoji-logo {
-        font-size: 3rem;
+    
+    .logo-box {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: var(--bg-card);
+        border: 1px solid var(--border-color);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        margin-bottom: 15px;
+        transition: all 0.3s ease;
+    }
+    
+    .logo-box.circular {
+        width: 90px;
+        height: 90px;
+        border-radius: 50%;
+    }
+    
+    .logo-box.rectangular {
+        padding: 10px 15px;
+        border-radius: 12px;
+    }
+    
+    .logo-box img {
+        max-width: 120px;
+        height: auto;
+        border-radius: 6px;
+    }
+
+    .sidebar-title-main {
+        font-family: 'Outfit', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 1.15rem !important;
+        color: var(--text-primary) !important;
+        line-height: 1.3 !important;
+    }
+    
+    .sidebar-title-sub {
+        color: var(--accent-blue-hover) !important;
+        font-size: 0.88rem !important;
+        font-weight: 500 !important;
     }
 
     /* Titles and Subtitles */
@@ -299,19 +339,72 @@ def get_response(chain, question: str) -> str:
 # ==========================================
 # 5. Main Execution
 # ==========================================
+@st.cache_data(ttl=3600, show_spinner=False)
+def check_logo_exists(path_or_url: str) -> bool:
+    """
+    Checks if a local file exists or if a remote URL is reachable.
+    Cached for 1 hour to prevent blocking Streamlit rerun performance.
+    """
+    if not path_or_url:
+        return False
+    if path_or_url.startswith("http://") or path_or_url.startswith("https://"):
+        try:
+            import urllib.request
+            req = urllib.request.Request(path_or_url, method="HEAD")
+            with urllib.request.urlopen(req, timeout=1.0) as resp:
+                return resp.status == 200
+        except Exception:
+            return False
+    return os.path.exists(path_or_url)
+
 def main():
     # ------------------ SIDEBAR ------------------
     # 1. Logo
-    st.sidebar.markdown(
-        """
-        <div class="sidebar-logo-container">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" width="150" 
-                 onerror="this.style.display='none'; document.getElementById('sidebar-fallback').style.display='block';" />
-            <div id="sidebar-fallback" style="display: none;" class="sidebar-emoji-logo">🧺</div>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    logo_path = "samsung_logo.png"
+    logo_url = "https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg"
+    
+    logo_exists = False
+    active_logo = ""
+    
+    if os.path.exists(logo_path):
+        logo_exists = True
+        active_logo = logo_path
+    else:
+        # Check cached URL availability
+        if check_logo_exists(logo_url):
+            logo_exists = True
+            active_logo = logo_url
+            
+    if logo_exists:
+        st.sidebar.markdown(
+            f"""
+            <div class="sidebar-logo-container">
+                <div class="logo-box rectangular">
+                    <img src="{active_logo}" />
+                </div>
+                <div class="sidebar-title-main">
+                    Samsung Washing Machine<br/>
+                    <span class="sidebar-title-sub">RAG Chatbot</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+    else:
+        st.sidebar.markdown(
+            """
+            <div class="sidebar-logo-container">
+                <div class="logo-box circular">
+                    <span style="font-size: 2.8rem;">🧺</span>
+                </div>
+                <div class="sidebar-title-main">
+                    Samsung Washing Machine<br/>
+                    <span class="sidebar-title-sub">RAG Chatbot</span>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
     
     # 2. OpenAI API Key Input
     secrets_api_key = st.secrets.get("OPENAI_API_KEY", "")
