@@ -1,5 +1,6 @@
 import streamlit as st
 import os
+import datetime
 from langchain_community.document_loaders import UnstructuredHTMLLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_openai import OpenAIEmbeddings, ChatOpenAI
@@ -18,57 +19,212 @@ st.set_page_config(
 # Custom CSS for high-quality, premium visual appearance
 st.markdown("""
     <style>
-    /* Styling main page title with modern gradients */
-    .main-title {
-        font-family: 'Outfit', 'Inter', sans-serif;
-        font-size: 2.8rem;
-        font-weight: 700;
-        background: linear-gradient(90deg, #1428a0, #2b6cb0, #00d2ff);
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        margin-bottom: 0.5rem;
-    }
-    
-    /* Subtitle styling */
-    .subtitle {
-        font-family: 'Inter', sans-serif;
-        font-size: 1.1rem;
-        color: #555555;
-        margin-bottom: 2rem;
-    }
-    
-    /* Footer styles */
-    .footer {
-        position: fixed;
-        left: 0;
-        bottom: 0;
-        width: 100%;
-        background-color: #f8f9fa;
-        color: #6c757d;
-        text-align: center;
-        padding: 10px 0;
-        font-size: 0.85rem;
-        border-top: 1px solid #e9ecef;
-        z-index: 999;
-    }
-    
-    /* Styled container for sidebar description */
-    .sidebar-desc {
-        background-color: #f0f4f8;
-        padding: 15px;
-        border-radius: 8px;
-        border-left: 4px solid #1428a0;
-        margin-bottom: 1.5rem;
-        font-size: 0.9rem;
+    @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+    /* Premium Theme Variables */
+    :root {
+        --bg-main: #0B0F19;
+        --bg-sidebar: #111827;
+        --bg-card: #1F2937;
+        --border-color: #374151;
+        --text-primary: #F3F4F6;
+        --text-secondary: #9CA3AF;
+        --accent-blue: #3B82F6;
+        --accent-blue-hover: #60A5FA;
+        --accent-blue-glow: rgba(59, 130, 246, 0.4);
     }
 
-    /* Custom form styling for responsive layout */
-    .stForm {
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 20px;
-        background-color: #ffffff;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    /* Main Container & background */
+    [data-testid="stAppViewContainer"] {
+        background-color: var(--bg-main) !important;
+        color: var(--text-primary) !important;
+        font-family: 'Inter', sans-serif !important;
+    }
+
+    /* Header styling */
+    [data-testid="stHeader"] {
+        background-color: rgba(11, 15, 25, 0.8) !important;
+        backdrop-filter: blur(10px) !important;
+    }
+
+    /* Sidebar Background & Borders */
+    [data-testid="stSidebar"] {
+        background-color: var(--bg-sidebar) !important;
+        border-right: 1px solid var(--border-color) !important;
+    }
+
+    /* Block spacing reduction */
+    .block-container {
+        padding-top: 1.5rem !important;
+        padding-bottom: 2rem !important;
+        max-width: 1100px !important;
+    }
+    
+    [data-testid="stVerticalBlock"] {
+        gap: 0.8rem !important;
+    }
+
+    /* Premium card wrapper styles */
+    .premium-card {
+        background-color: var(--bg-card) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 12px !important;
+        padding: 18px !important;
+        margin-bottom: 15px !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    }
+
+    .premium-card h4 {
+        margin-top: 0 !important;
+        margin-bottom: 8px !important;
+        color: var(--accent-blue-hover) !important;
+        font-family: 'Outfit', sans-serif !important;
+        font-weight: 600 !important;
+        font-size: 1.05rem !important;
+    }
+
+    .premium-card p, .premium-card ol, .premium-card li {
+        font-size: 0.88rem !important;
+        line-height: 1.4 !important;
+        color: var(--text-primary) !important;
+        margin-bottom: 0 !important;
+    }
+
+    /* Sidebar Image/Logo Fallback Styling */
+    .sidebar-logo-container {
+        text-align: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .sidebar-emoji-logo {
+        font-size: 3rem;
+    }
+
+    /* Titles and Subtitles */
+    .main-title {
+        font-family: 'Outfit', sans-serif !important;
+        font-size: calc(1.8rem + 1.2vw) !important;
+        font-weight: 700 !important;
+        background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 50%, #93C5FD 100%) !important;
+        -webkit-background-clip: text !important;
+        -webkit-text-fill-color: transparent !important;
+        margin-bottom: 0.2rem !important;
+        line-height: 1.2 !important;
+        letter-spacing: -0.02em !important;
+    }
+    
+    .subtitle {
+        font-family: 'Inter', sans-serif !important;
+        font-size: calc(0.9rem + 0.15vw) !important;
+        color: var(--text-secondary) !important;
+        margin-bottom: 1.5rem !important;
+        font-weight: 400 !important;
+    }
+
+    /* Input area - Form override */
+    [data-testid="stForm"] {
+        background-color: var(--bg-card) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 12px !important;
+        padding: 16px !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3) !important;
+        margin-bottom: 15px !important;
+    }
+
+    /* Custom styles for Streamlit Inputs */
+    .stTextInput input {
+        background-color: #111827 !important;
+        color: var(--text-primary) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 8px !important;
+        padding: 10px 14px !important;
+        font-family: 'Inter', sans-serif !important;
+    }
+    
+    .stTextInput input:focus {
+        border-color: var(--accent-blue) !important;
+        box-shadow: 0 0 0 1px var(--accent-blue) !important;
+    }
+
+    /* Button Consistency & Styling */
+    div.stFormSubmitButton > button {
+        background: linear-gradient(135deg, var(--accent-blue) 0%, #1D4ED8 100%) !important;
+        color: white !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        font-family: 'Outfit', sans-serif !important;
+        padding: 0.6rem 1.2rem !important;
+        transition: all 0.2s ease-in-out !important;
+        box-shadow: 0 4px 6px var(--accent-blue-glow) !important;
+        width: 100% !important;
+    }
+    
+    div.stFormSubmitButton > button:hover {
+        background: linear-gradient(135deg, var(--accent-blue-hover) 0%, var(--accent-blue) 100%) !important;
+        box-shadow: 0 6px 12px var(--accent-blue-glow) !important;
+        transform: translateY(-1px) !important;
+    }
+
+    div.stFormSubmitButton > button:active {
+        transform: translateY(1px) !important;
+    }
+
+    /* Clear Button & Suggestions */
+    div.stButton > button {
+        background: var(--bg-card) !important;
+        color: var(--text-secondary) !important;
+        border: 1px solid var(--border-color) !important;
+        border-radius: 8px !important;
+        font-weight: 500 !important;
+        font-family: 'Inter', sans-serif !important;
+        padding: 0.4rem 1rem !important;
+        transition: all 0.2s ease !important;
+        width: 100% !important;
+    }
+    
+    div.stButton > button:hover {
+        color: var(--text-primary) !important;
+        border-color: #4B5563 !important;
+        background: #374151 !important;
+    }
+
+    /* Suggested questions styling */
+    .suggestion-title {
+        font-size: 0.9rem !important;
+        font-weight: 600 !important;
+        color: var(--text-secondary) !important;
+        margin-top: 15px !important;
+        margin-bottom: 8px !important;
+        font-family: 'Outfit', sans-serif !important;
+    }
+
+    /* Custom Chat history elements */
+    .chat-timestamp {
+        font-size: 0.72rem !important;
+        color: var(--text-secondary) !important;
+        text-align: right !important;
+        margin-top: 4px !important;
+        display: block !important;
+    }
+    
+    [data-testid="chatAvatarIcon-user"], [data-testid="chatAvatarIcon-assistant"] {
+        background-color: var(--accent-blue) !important;
+    }
+
+    /* Footer styling */
+    .footer {
+        text-align: center !important;
+        padding: 20px 0 !important;
+        font-size: 0.8rem !important;
+        color: var(--text-secondary) !important;
+        border-top: 1px solid var(--border-color) !important;
+        margin-top: 40px !important;
+        font-family: 'Inter', sans-serif !important;
+    }
+    .footer strong {
+        color: var(--accent-blue-hover) !important;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -154,33 +310,24 @@ def get_response(chain, question: str) -> str:
 # 5. Main Execution
 # ==========================================
 def main():
-    # Sidebar Section
-    st.sidebar.image("https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg", width=150)
-    st.sidebar.markdown("### About the Project")
+    # ------------------ SIDEBAR ------------------
+    # 1. Logo
     st.sidebar.markdown(
         """
-        <div class='sidebar-desc'>
-        This context-aware RAG Chatbot integrates the Samsung Washing Machine manual to provide immediate 
-        operational guidance, warning message explanation, and mode instructions.
+        <div class="sidebar-logo-container">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg" width="150" 
+                 onerror="this.style.display='none'; document.getElementById('sidebar-fallback').style.display='block';" />
+            <div id="sidebar-fallback" style="display: none;" class="sidebar-emoji-logo">🧺</div>
         </div>
-        """, 
+        """,
         unsafe_allow_html=True
     )
     
-    st.sidebar.markdown("### Instructions")
-    st.sidebar.markdown(
-        """
-        1. **Provide OpenAI API Key** below.
-        2. **Enter your question** about wash modes or warning codes.
-        3. Click **Ask** to retrieve context-aware answers.
-        """
-    )
-    
-    # Secure API Key retrieval (checks Streamlit secrets first, then sidebar text input)
+    # 2. OpenAI API Key Input
     secrets_api_key = st.secrets.get("OPENAI_API_KEY", "")
     
     if secrets_api_key:
-        st.sidebar.success("🔒 API Key loaded from Streamlit Secrets.")
+        st.sidebar.success("🔒 API Key loaded from Secrets.")
         api_key = secrets_api_key
     else:
         api_key = st.sidebar.text_input(
@@ -189,7 +336,36 @@ def main():
             placeholder="sk-proj-...",
             help="Your key is processed locally and never stored on our servers."
         )
+        if not api_key:
+            st.sidebar.info("🔑 Please enter your OpenAI API Key above to unlock the chatbot.")
+            
+    # 3. About Card
+    st.sidebar.markdown(
+        """
+        <div class="premium-card">
+            <h4>About the Project</h4>
+            <p>This context-aware RAG Chatbot integrates the Samsung Washing Machine manual to provide immediate operational guidance, warning message explanation, and mode instructions.</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
     
+    # 4. Instructions Card
+    st.sidebar.markdown(
+        """
+        <div class="premium-card">
+            <h4>Instructions</h4>
+            <ol>
+                <li>Enter your OpenAI API Key.</li>
+                <li>Enter your question or select one of the suggested questions.</li>
+                <li>Click <strong>Ask</strong> to get context-aware answers.</li>
+            </ol>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+    
+    # ------------------ MAIN CONTAINER ------------------
     # Main Dashboard UI
     st.markdown("<div class='main-title'>Samsung Washing Machine Manual RAG Chatbot</div>", unsafe_allow_html=True)
     st.markdown("<div class='subtitle'>Ask questions about manual codes, cleaning cycles, daily washes, and warning signs.</div>", unsafe_allow_html=True)
@@ -202,11 +378,42 @@ def main():
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+            if "timestamp" in message:
+                st.markdown(f"<span class='chat-timestamp'>{message['timestamp']}</span>", unsafe_allow_html=True)
             
     # Form for user input to handle submission and Clear button flow
     with st.form(key="qa_form", clear_on_submit=True):
-        user_question = st.text_input("Enter your question:", placeholder="e.g., What is the cycle for DRUM CLEAN?")
-        submit_button = st.form_submit_button("Ask")
+        col_input, col_btn = st.columns([5, 1])
+        with col_input:
+            user_question = st.text_input(
+                "Enter your question:",
+                placeholder="e.g., What is the cycle for DRUM CLEAN?",
+                label_visibility="collapsed"
+            )
+        with col_btn:
+            submit_button = st.form_submit_button("Ask", use_container_width=True)
+
+    # Clickable Suggested Questions
+    st.markdown("<div class='suggestion-title'>Suggested Questions:</div>", unsafe_allow_html=True)
+    
+    col_sug1, col_sug2 = st.columns(2)
+    clicked_question = ""
+    
+    with col_sug1:
+        if st.button("What does the Drum Clean cycle do?", key="sug_1", use_container_width=True):
+            clicked_question = "What does the Drum Clean cycle do?"
+        if st.button("How do I clean the washing machine?", key="sug_2", use_container_width=True):
+            clicked_question = "How do I clean the washing machine?"
+        if st.button("What does error code 4C mean?", key="sug_3", use_container_width=True):
+            clicked_question = "What does error code 4C mean?"
+            
+    with col_sug2:
+        if st.button("Which cycle is best for cotton clothes?", key="sug_4", use_container_width=True):
+            clicked_question = "Which cycle is best for cotton clothes?"
+        if st.button("How do I start Eco Bubble mode?", key="sug_5", use_container_width=True):
+            clicked_question = "How do I start Eco Bubble mode?"
+
+    st.markdown("<div style='margin-top: 15px;'></div>", unsafe_allow_html=True)
 
     # Layout for Clear button
     col_clear, _ = st.columns([1, 4])
@@ -215,17 +422,27 @@ def main():
             st.session_state.messages = []
             st.rerun()
 
-    # Process submission
+    # Determine query to process
+    active_query = ""
     if submit_button and user_question:
+        active_query = user_question
+    elif clicked_question:
+        active_query = clicked_question
+
+    # Process submission
+    if active_query:
         # Check if the API key is provided
         if not api_key:
             st.error("🔑 Please enter a valid OpenAI API Key in the sidebar or configure it in your application settings.")
             return
             
         # Display user message in chat
-        st.session_state.messages.append({"role": "user", "content": user_question})
-        with st.chat_message("user"):
-            st.markdown(user_question)
+        current_time = datetime.datetime.now().strftime("%I:%M %p")
+        st.session_state.messages.append({
+            "role": "user",
+            "content": active_query,
+            "timestamp": current_time
+        })
             
         # Spinner while loading resources, embeddings, and fetching answers
         with st.spinner("Analyzing manual and generating response..."):
@@ -241,24 +458,35 @@ def main():
                 chain = create_rag_chain(retriever, api_key)
                 
                 # 4. Generate answer
-                answer = get_response(chain, user_question)
+                answer = get_response(chain, active_query)
                 
                 # Show assistant response
-                st.session_state.messages.append({"role": "assistant", "content": answer})
-                with st.chat_message("assistant"):
-                    st.markdown(answer)
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": answer,
+                    "timestamp": datetime.datetime.now().strftime("%I:%M %p")
+                })
                     
             except FileNotFoundError as fnf_error:
-                st.error(f"📂 Missing manual asset: {fnf_error}")
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": f"📂 Missing manual asset: {fnf_error}",
+                    "timestamp": datetime.datetime.now().strftime("%I:%M %p")
+                })
             except Exception as e:
                 # Provide user-friendly alert for any configuration, network, or API errors
-                st.error(f"❌ An error occurred: {e}")
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": f"❌ An error occurred: {e}",
+                    "timestamp": datetime.datetime.now().strftime("%I:%M %p")
+                })
+        st.rerun()
                 
     # Premium styled footer
     st.markdown(
         """
         <div class='footer'>
-            Powered by LangChain • ChromaDB • OpenAI • Streamlit
+            Powered by <strong>Streamlit</strong> • <strong>LangChain</strong> • <strong>ChromaDB</strong> • <strong>OpenAI</strong>
         </div>
         """,
         unsafe_allow_html=True
