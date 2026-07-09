@@ -34,34 +34,30 @@ st.markdown("""
         --accent-blue-glow: rgba(59, 130, 246, 0.4);
     }
 
-    /* Main Container & background */
+    /* Main Container & Background Color (no height or overflow modification) */
     [data-testid="stAppViewContainer"] {
         background-color: var(--bg-main) !important;
         color: var(--text-primary) !important;
         font-family: 'Inter', sans-serif !important;
     }
 
-    /* Header styling */
+    /* Header styling (transparent background with blur) */
     [data-testid="stHeader"] {
         background-color: rgba(11, 15, 25, 0.8) !important;
         backdrop-filter: blur(10px) !important;
     }
 
-    /* Sidebar Background & Borders */
+    /* Sidebar Styling */
     [data-testid="stSidebar"] {
         background-color: var(--bg-sidebar) !important;
         border-right: 1px solid var(--border-color) !important;
     }
 
-    /* Block spacing reduction */
+    /* Streamlit Main Page Container Spacing */
     .block-container {
-        padding-top: 1.5rem !important;
-        padding-bottom: 2rem !important;
-        max-width: 1100px !important;
-    }
-    
-    [data-testid="stVerticalBlock"] {
-        gap: 0.8rem !important;
+        padding-top: 6rem !important; /* Proper padding so the title is fully visible and below header */
+        padding-bottom: 4rem !important;
+        max-width: 1200px !important;
     }
 
     /* Premium card wrapper styles */
@@ -71,7 +67,7 @@ st.markdown("""
         border-radius: 12px !important;
         padding: 18px !important;
         margin-bottom: 15px !important;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1) !important;
     }
 
     .premium-card h4 {
@@ -90,7 +86,7 @@ st.markdown("""
         margin-bottom: 0 !important;
     }
 
-    /* Sidebar Image/Logo Fallback Styling */
+    /* Sidebar Logo */
     .sidebar-logo-container {
         text-align: center;
         margin-bottom: 20px;
@@ -109,16 +105,15 @@ st.markdown("""
         background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 50%, #93C5FD 100%) !important;
         -webkit-background-clip: text !important;
         -webkit-text-fill-color: transparent !important;
-        margin-bottom: 0.2rem !important;
+        margin-bottom: 0.5rem !important;
         line-height: 1.2 !important;
-        letter-spacing: -0.02em !important;
     }
     
     .subtitle {
         font-family: 'Inter', sans-serif !important;
         font-size: calc(0.9rem + 0.15vw) !important;
         color: var(--text-secondary) !important;
-        margin-bottom: 1.5rem !important;
+        margin-bottom: 2rem !important;
         font-weight: 400 !important;
     }
 
@@ -147,7 +142,7 @@ st.markdown("""
         box-shadow: 0 0 0 1px var(--accent-blue) !important;
     }
 
-    /* Button Consistency & Styling */
+    /* Button Consistency & Styling (No negative margins or translateY) */
     div.stFormSubmitButton > button {
         background: linear-gradient(135deg, var(--accent-blue) 0%, #1D4ED8 100%) !important;
         color: white !important;
@@ -156,19 +151,14 @@ st.markdown("""
         font-weight: 600 !important;
         font-family: 'Outfit', sans-serif !important;
         padding: 0.6rem 1.2rem !important;
-        transition: all 0.2s ease-in-out !important;
         box-shadow: 0 4px 6px var(--accent-blue-glow) !important;
         width: 100% !important;
+        transition: all 0.2s ease-in-out !important;
     }
     
     div.stFormSubmitButton > button:hover {
         background: linear-gradient(135deg, var(--accent-blue-hover) 0%, var(--accent-blue) 100%) !important;
         box-shadow: 0 6px 12px var(--accent-blue-glow) !important;
-        transform: translateY(-1px) !important;
-    }
-
-    div.stFormSubmitButton > button:active {
-        transform: translateY(1px) !important;
     }
 
     /* Clear Button & Suggestions */
@@ -180,8 +170,8 @@ st.markdown("""
         font-weight: 500 !important;
         font-family: 'Inter', sans-serif !important;
         padding: 0.4rem 1rem !important;
-        transition: all 0.2s ease !important;
         width: 100% !important;
+        transition: all 0.2s ease !important;
     }
     
     div.stButton > button:hover {
